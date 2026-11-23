@@ -5,7 +5,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 public class Player {
     private int speed, strength, tackling, kicking, x, y, price, id;
     private String name, position;
-    private boolean bought, isTackled, hasBall = false;
+    private boolean bought, isTackled, hasBall = false, inRuck;
 
     public Player(int speed, int strength, int tackling, int kicking, String name, int x, int y, String position, Boolean bought, int id) {
         this.speed = speed;
@@ -98,6 +98,13 @@ public class Player {
     public void setHasBall(boolean hasBall) {
         this.hasBall = hasBall;
     }
+    public boolean isInRuck() {
+        return inRuck;
+    }
+    public void setInRuck(boolean inRuck) {
+        this.inRuck = inRuck;
+    }
+
     public void draw (ShapeRenderer sr){
         sr.begin(ShapeRenderer.ShapeType.Filled);
         sr.rect(x,y,20,20);
