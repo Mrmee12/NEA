@@ -22,7 +22,7 @@ public class Main extends ApplicationAdapter {
     public static int screenCount = 2;
     public static ArrayList<Player> team = new ArrayList<>();
     public static ArrayList<Player> starting = new ArrayList<>();
-    public static int crashBalls = 0, whereToThrow = 0;
+    public static int crashBalls = 3, whereToThrow = 0;
     public Player[] easy = new Player[15];
 
     @Override
