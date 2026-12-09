@@ -1,11 +1,12 @@
 package io.github.some_example_name;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import jdk.jfr.internal.test.WhiteBox;
 
 import javax.lang.model.type.ArrayType;
 import java.util.ArrayList;
 import java.util.Random;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import java.util.WeakHashMap;
 
 public class GameScreen {
@@ -15,9 +16,11 @@ public class GameScreen {
     private Teams teams = new Teams();
     private ShapeRenderer sr = new ShapeRenderer();
     private Random rand = new Random();
-    private boolean init = true, kickoff = true, go = true, inFormation = false, tackled = false;
+    private boolean init = true, kickoff = true, go = true, inFormation = false, tackled = false, forwardPass = false;
     private int inRuckCount = 0, x = 500, y = 520, temp = 0, kickPlayer, whereKick, tempPlayer, noOneInRuck = 0, count = 0, teamwithball = -1, playerDistance, playerWithBall, formationCount, crashCount=0, pass, oppRuck = 0;
     private int maxCrash = Main.crashBalls;
+    private BitmapFont font = new BitmapFont();
+    private SpriteBatch batch = new SpriteBatch();
     //testing
     Player p1 = new Player(5,5,5,5,"1",500,300,"1",true,1);
     Player p2 = new Player(5,5,5,5,"1",530,320,"1",true,1);
@@ -192,13 +195,14 @@ public class GameScreen {
                 if (!inFormation) {
                     for (int i = 0; i < opp.size(); i++) {
                         if (tackled(userTeam.get(playerWithBall), opp.get(i))) {
+                            opp.get(i).setTackled(true);
                             tackled = true;
                             crashCount++;
                         }
                     }
-                    if (tackled){
+                    if (tackled) {
                         for (int i = 0; i < userTeam.size(); i++) {
-                            if (inRuckCount<2) {
+                            if (inRuckCount < 2) {
                                 if (ruck(userTeam.get(i), userTeam.get(playerWithBall))) {
                                     if (i == userTeam.get(playerWithBall).getId()) {
                                     } else {
@@ -223,124 +227,154 @@ public class GameScreen {
                             }
                         }
                         // opposition can jackle
-                        if(oppRuck<2) {
+                        if (oppRuck < 2) {
                             for (int i = 0; i < opp.size(); i++) {
-                                if (ruck(opp.get(i), userTeam.get(playerWithBall))) {
-                                    if (opp.get(i).getX() < userTeam.get(playerWithBall).getX() - 10) {
-                                        opp.get(i).setX(opp.get(i).getX() + opp.get(i).getSpeed() / 2);
-                                    }
-                                    if (opp.get(i).getY() > userTeam.get(playerWithBall).getY()) {
-                                        opp.get(i).setY(opp.get(i).getY() - opp.get(i).getSpeed() / 2);
-                                    }
-                                    if (opp.get(i).getY() < userTeam.get(playerWithBall).getY()) {
-                                        opp.get(i).setY(opp.get(i).getY() + opp.get(i).getSpeed() / 2);
-                                    }
-                                    if ((opp.get(i).getY() <= userTeam.get(playerWithBall).getY() + 25 && opp.get(i).getY() + 20 >= userTeam.get(playerWithBall).getY() - 5)) {
-                                        if (opp.get(i).getX() <= userTeam.get(playerWithBall).getX() + 25 && opp.get(i).getX() + 20 >= userTeam.get(playerWithBall).getX() - 5) {
-                                            opp.get(i).setInRuck(true);
-                                            oppRuck++;
+                                if (!opp.get(i).isTackled()) {
+                                    if (ruck(opp.get(i), userTeam.get(playerWithBall))) {
+                                        if (opp.get(i).getX() < userTeam.get(playerWithBall).getX() - 10) {
+                                            opp.get(i).setX(opp.get(i).getX() + opp.get(i).getSpeed() / 2);
+                                        }
+                                        if (opp.get(i).getY() > userTeam.get(playerWithBall).getY()) {
+                                            opp.get(i).setY(opp.get(i).getY() - opp.get(i).getSpeed() / 2);
+                                        }
+                                        if (opp.get(i).getY() < userTeam.get(playerWithBall).getY()) {
+                                            opp.get(i).setY(opp.get(i).getY() + opp.get(i).getSpeed() / 2);
+                                        }
+                                        if ((opp.get(i).getY() <= userTeam.get(playerWithBall).getY() + 25 && opp.get(i).getY() + 20 >= userTeam.get(playerWithBall).getY() - 5)) {
+                                            if (opp.get(i).getX() <= userTeam.get(playerWithBall).getX() + 25 && opp.get(i).getX() + 20 >= userTeam.get(playerWithBall).getX() - 5) {
+                                                opp.get(i).setInRuck(true);
+                                                oppRuck++;
+                                                if (inRuckCount<2) {
+                                                    userTeam.get(playerWithBall).setHasBall(false);
+                                                    opp.get(i).setHasBall(true);
+                                                    teamwithball = 1;
+                                                    break;
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
 
-                        if (noOneInRuck==0){
-                            playerDistance=10000;
-                            for (int i = 0; i < userTeam.size(); i++) {
-                                temp = userTeam.get(i).getY() - userTeam.get(playerWithBall).getY();
-                                if (temp == Math.abs(temp) && temp < playerDistance) {
-                                    playerDistance = temp;
-                                    tempPlayer = i;
-                                }
-                            }
-                            if (userTeam.get(tempPlayer).getX() < userTeam.get(playerWithBall).getX() - 10) {
-                                userTeam.get(tempPlayer).setX(userTeam.get(tempPlayer).getX() + userTeam.get(tempPlayer).getSpeed() / 2);
-                            }
-                            if (userTeam.get(tempPlayer).getY() > userTeam.get(playerWithBall).getY()) {
-                                userTeam.get(tempPlayer).setY(userTeam.get(tempPlayer).getY() - userTeam.get(tempPlayer).getSpeed() / 2);
-                            }
-                            if (userTeam.get(tempPlayer).getY() < userTeam.get(playerWithBall).getY()) {
-                                userTeam.get(tempPlayer).setY(userTeam.get(tempPlayer).getY() + userTeam.get(tempPlayer).getSpeed() / 2);
-                            }
-                            if ((userTeam.get(tempPlayer).getY() <= userTeam.get(playerWithBall).getY() + 25 && userTeam.get(tempPlayer).getY() + 20 >= userTeam.get(playerWithBall).getY() - 5)) {
-                                if (userTeam.get(tempPlayer).getX() <= userTeam.get(playerWithBall).getX() + 25 && userTeam.get(tempPlayer).getX() + 20 >= userTeam.get(playerWithBall).getX() - 5) {
-                                    userTeam.get(tempPlayer).setInRuck(true);
-                                    inRuckCount++;
-                                }
-                            }
-                        }
-                        noOneInRuck=0;
-
-                        if (inRuckCount>1) {
-                            // pass to where it needs to go
-                            //set who has ball from the ruck
-
-                            for (int i = 0; i < userTeam.size(); i++) {
-                                if (i==playerWithBall){
-                                }else if (userTeam.get(i).isInRuck()) {
-                                    userTeam.get(i).setHasBall(true);
-                                    userTeam.get(playerWithBall).setHasBall(false);
-                                    playerWithBall = i;
-                                    break;
-                                }
-                            }
-                            pass = pass(userTeam, opp);
-                            if (crashCount>=maxCrash){
-                                pass = rand.nextInt(1,3);
-                                crashCount=0;
-                            }
-                            switch (pass) {
-                                case 0:
-                                    userTeam.get(playerWithBall).setX(userTeam.get(playerWithBall).getX() + userTeam.get(playerWithBall).getSpeed() / 2);
-                                    break;
-                                case 1:
-                                    playerDistance = 10000;
-                                    temp=0;
-                                    // find player above player with ball
-                                    for (int i = 0; i < userTeam.size(); i++) {
-                                        temp = userTeam.get(i).getY() - userTeam.get(playerWithBall).getY();
-                                        if (temp == Math.abs(temp) && temp < playerDistance) {
-                                            playerDistance = temp;
-                                            tempPlayer = i;
-
-                                        }
+                        if (teamwithball == 0) {
+                            if (noOneInRuck == 0) {
+                                playerDistance = 10000;
+                                for (int i = 0; i < userTeam.size(); i++) {
+                                    temp = userTeam.get(i).getY() - userTeam.get(playerWithBall).getY();
+                                    if (temp == Math.abs(temp) && temp < playerDistance) {
+                                        playerDistance = temp;
+                                        tempPlayer = i;
                                     }
-                                    userTeam.get(tempPlayer).setHasBall(true);
-                                    userTeam.get(playerWithBall).setHasBall(false);
-                                    playerWithBall = tempPlayer;
-                                    break;
-
-                                case 2:
-                                    playerDistance = -10000;
-                                    temp = 0;
-                                    // find player below player with ball
-                                    for (int i = 0; i < userTeam.size(); i++) {
-                                        temp = userTeam.get(i).getY() - userTeam.get(playerWithBall).getY();
-                                        if (temp != Math.abs(temp) && temp > playerDistance) {
-                                            playerDistance = temp;
-                                            tempPlayer = i;
-                                        }
+                                }
+                                if (userTeam.get(tempPlayer).getX() < userTeam.get(playerWithBall).getX() - 10) {
+                                    userTeam.get(tempPlayer).setX(userTeam.get(tempPlayer).getX() + userTeam.get(tempPlayer).getSpeed() / 2);
+                                }
+                                if (userTeam.get(tempPlayer).getY() > userTeam.get(playerWithBall).getY()) {
+                                    userTeam.get(tempPlayer).setY(userTeam.get(tempPlayer).getY() - userTeam.get(tempPlayer).getSpeed() / 2);
+                                }
+                                if (userTeam.get(tempPlayer).getY() < userTeam.get(playerWithBall).getY()) {
+                                    userTeam.get(tempPlayer).setY(userTeam.get(tempPlayer).getY() + userTeam.get(tempPlayer).getSpeed() / 2);
+                                }
+                                if ((userTeam.get(tempPlayer).getY() <= userTeam.get(playerWithBall).getY() + 25 && userTeam.get(tempPlayer).getY() + 20 >= userTeam.get(playerWithBall).getY() - 5)) {
+                                    if (userTeam.get(tempPlayer).getX() <= userTeam.get(playerWithBall).getX() + 25 && userTeam.get(tempPlayer).getX() + 20 >= userTeam.get(playerWithBall).getX() - 5) {
+                                        userTeam.get(tempPlayer).setInRuck(true);
+                                        inRuckCount++;
                                     }
-                                    userTeam.get(tempPlayer).setHasBall(true);
-                                    userTeam.get(playerWithBall).setHasBall(false);
-                                    playerWithBall = tempPlayer;
-                                    break;
+                                }
                             }
+                            noOneInRuck = 0;
 
-                            temp=0;
-                            for (int i = 0; i < userTeam.size(); i++) {
-                                if (userTeam.get(i).isInRuck()) {
-                                    userTeam.get(i).setInRuck(false);
+                            if (inRuckCount > 1) {
+                                // pass to where it needs to go
+                                //set who has ball from the ruck
+
+                                for (int i = 0; i < userTeam.size(); i++) {
+                                    if (i == playerWithBall) {
+                                    } else if (userTeam.get(i).isInRuck()) {
+                                        userTeam.get(playerWithBall).setHasBall(false);
+                                        userTeam.get(i).setHasBall(true);
+                                        playerWithBall = i;
+                                        break;
+                                    }
                                 }
-                                if (userTeam.get(i).isHasBall()){
-                                    temp++;
+                                pass = pass(userTeam, opp);
+                                if (crashCount >= maxCrash) {
+                                    pass = rand.nextInt(1, 3);
+                                    crashCount = 0;
                                 }
-                                if (temp==1){
-                                    tackled = false;
-                                    inRuckCount = 0;
-                                    oppRuck=0;
+
+                                switch (pass) {
+                                    case 0:
+                                        userTeam.get(playerWithBall).setX(userTeam.get(playerWithBall).getX() + userTeam.get(playerWithBall).getSpeed() / 2);
+                                        break;
+                                    case 1:
+                                        playerDistance = 10000;
+                                        temp = 0;
+                                        // find player above player with ball
+                                        for (int i = 0; i < userTeam.size(); i++) {
+                                            temp = userTeam.get(i).getY() - userTeam.get(playerWithBall).getY();
+                                            if (!userTeam.get(i).isTackled()) {
+                                                if (!userTeam.get(i).isInRuck()) {
+                                                    if (temp == Math.abs(temp) && temp < playerDistance) {
+                                                        playerDistance = temp;
+                                                        tempPlayer = i;
+
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        userTeam.get(playerWithBall).setHasBall(false);
+                                        userTeam.get(tempPlayer).setHasBall(true);
+                                        if (userTeam.get(tempPlayer).getX() > userTeam.get(playerWithBall).getX()) {
+                                            forwardPass = true;
+                                        }
+                                        playerWithBall = tempPlayer;
+                                        break;
+
+                                    case 2:
+                                        playerDistance = -10000;
+                                        temp = 0;
+                                        // find player below player with ball
+                                        for (int i = 0; i < userTeam.size(); i++) {
+                                            temp = userTeam.get(i).getY() - userTeam.get(playerWithBall).getY();
+                                            if (!userTeam.get(i).isTackled()) {
+                                                if (!userTeam.get(i).isInRuck()) {
+                                                    if (temp != Math.abs(temp) && temp > playerDistance) {
+                                                        playerDistance = temp;
+                                                        tempPlayer = i;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        userTeam.get(playerWithBall).setHasBall(false);
+                                        userTeam.get(tempPlayer).setHasBall(true);
+                                        if (userTeam.get(tempPlayer).getX() > userTeam.get(playerWithBall).getX()) {
+                                            forwardPass = true;
+                                        }
+                                        playerWithBall = tempPlayer;
+                                        break;
                                 }
+
+
+                                temp = 0;
+                                for (int i = 0; i < userTeam.size(); i++) {
+                                    if (userTeam.get(i).isInRuck()) {
+                                        userTeam.get(i).setInRuck(false);
+                                    }
+                                    if (opp.get(i).isTackled()) {
+                                        opp.get(i).setTackled(false);
+                                    }
+                                    if (userTeam.get(i).isHasBall()) {
+                                        temp++;
+                                    }
+                                    if (temp == 1) {
+                                        tackled = false;
+                                    }
+                                }
+                                inRuckCount = 0;
+                                forwardPass = false;
+                                oppRuck = 0;
                             }
                         }
                     }
@@ -367,11 +401,228 @@ public class GameScreen {
                     }
                 }
             }
+            if (teamwithball == 1){
+                // find who has ball
+                for (int i = 0; i<15; i++){
+                    if (opp.get(i).isHasBall()){
+                        playerWithBall = i;
+                        break;
+                    }
+                }
+
+                if (!inFormation) {
+                    for (int i = 0; i < userTeam.size(); i++) {
+                        if (tackled(opp.get(playerWithBall), userTeam.get(i))) {
+                            userTeam.get(i).setTackled(true);
+                            tackled = true;
+                            crashCount++;
+                        }
+                    }
+                    if (tackled) {
+                        for (int i = 0; i < opp.size(); i++) {
+                            if (inRuckCount < 2) {
+                                if (ruck(opp.get(i), opp.get(playerWithBall))) {
+                                    if (i == opp.get(playerWithBall).getId()) {
+                                    } else {
+                                        noOneInRuck++;
+                                        if (opp.get(i).getX() < opp.get(playerWithBall).getX() - 10) {
+                                            opp.get(i).setX(opp.get(i).getX() + opp.get(i).getSpeed() / 2);
+                                        }
+                                        if (opp.get(i).getY() > opp.get(playerWithBall).getY()) {
+                                            opp.get(i).setY(opp.get(i).getY() - opp.get(i).getSpeed() / 2);
+                                        }
+                                        if (opp.get(i).getY() < opp.get(playerWithBall).getY()) {
+                                            opp.get(i).setY(opp.get(i).getY() + opp.get(i).getSpeed() / 2);
+                                        }
+                                        if ((opp.get(i).getY() <= opp.get(playerWithBall).getY() + 25 && opp.get(i).getY() + 20 >= opp.get(playerWithBall).getY() - 5)) {
+                                            if (opp.get(i).getX() <= opp.get(playerWithBall).getX() + 25 && opp.get(i).getX() + 20 >= opp.get(playerWithBall).getX() - 5) {
+                                                opp.get(i).setInRuck(true);
+                                                inRuckCount++;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        // opposition can jackle
+                        if (oppRuck < 2) {
+                            for (int i = 0; i < userTeam.size(); i++) {
+                                if (!userTeam.get(i).isTackled()) {
+                                    if (ruck(userTeam.get(i), opp.get(playerWithBall))) {
+                                        if (userTeam.get(i).getX() < opp.get(playerWithBall).getX() - 10) {
+                                            userTeam.get(i).setX(userTeam.get(i).getX() + userTeam.get(i).getSpeed() / 2);
+                                        }
+                                        if (userTeam.get(i).getY() > opp.get(playerWithBall).getY()) {
+                                            userTeam.get(i).setY(userTeam.get(i).getY() - userTeam.get(i).getSpeed() / 2);
+                                        }
+                                        if (userTeam.get(i).getY() < opp.get(playerWithBall).getY()) {
+                                            userTeam.get(i).setY(userTeam.get(i).getY() + userTeam.get(i).getSpeed() / 2);
+                                        }
+                                        if ((userTeam.get(i).getY() <= opp.get(playerWithBall).getY() + 25 && userTeam.get(i).getY() + 20 >= opp.get(playerWithBall).getY() - 5)) {
+                                            if (userTeam.get(i).getX() <= opp.get(playerWithBall).getX() + 25 && userTeam.get(i).getX() + 20 >= opp.get(playerWithBall).getX() - 5) {
+                                                userTeam.get(i).setInRuck(true);
+                                                oppRuck++;
+                                                if (inRuckCount<2) {
+                                                    opp.get(playerWithBall).setHasBall(false);
+                                                    userTeam.get(i).setHasBall(true);
+                                                    teamwithball = 0;
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (teamwithball == 1) {
+                            if (noOneInRuck == 0) {
+                                playerDistance = 10000;
+                                for (int i = 0; i < opp.size(); i++) {
+                                    temp = opp.get(i).getY() - opp.get(playerWithBall).getY();
+                                    if (temp == Math.abs(temp) && temp < playerDistance) {
+                                        playerDistance = temp;
+                                        tempPlayer = i;
+                                    }
+                                }
+                                if (opp.get(tempPlayer).getX() < opp.get(playerWithBall).getX() - 10) {
+                                    opp.get(tempPlayer).setX(opp.get(tempPlayer).getX() + opp.get(tempPlayer).getSpeed() / 2);
+                                }
+                                if (opp.get(tempPlayer).getY() > opp.get(playerWithBall).getY()) {
+                                    opp.get(tempPlayer).setY(opp.get(tempPlayer).getY() - opp.get(tempPlayer).getSpeed() / 2);
+                                }
+                                if (opp.get(tempPlayer).getY() < opp.get(playerWithBall).getY()) {
+                                    opp.get(tempPlayer).setY(opp.get(tempPlayer).getY() + opp.get(tempPlayer).getSpeed() / 2);
+                                }
+                                if ((opp.get(tempPlayer).getY() <= opp.get(playerWithBall).getY() + 25 && opp.get(tempPlayer).getY() + 20 >= opp.get(playerWithBall).getY() - 5)) {
+                                    if (opp.get(tempPlayer).getX() <= opp.get(playerWithBall).getX() + 25 && opp.get(tempPlayer).getX() + 20 >= opp.get(playerWithBall).getX() - 5) {
+                                        opp.get(tempPlayer).setInRuck(true);
+                                        inRuckCount++;
+                                    }
+                                }
+                            }
+                            noOneInRuck = 0;
+
+                            if (inRuckCount > 1) {
+                                // pass to where it needs to go
+                                //set who has ball from the ruck
+
+                                for (int i = 0; i < opp.size(); i++) {
+                                    if (i == playerWithBall) {
+                                    } else if (opp.get(i).isInRuck()) {
+                                        opp.get(playerWithBall).setHasBall(false);
+                                        opp.get(i).setHasBall(true);
+                                        playerWithBall = i;
+                                        break;
+                                    }
+                                }
+                                pass = pass(opp, userTeam);
+                                if (crashCount >= maxCrash) {
+                                    pass = rand.nextInt(1, 3);
+                                    crashCount = 0;
+                                }
+                                switch (pass) {
+                                    case 0:
+                                        opp.get(playerWithBall).setX(opp.get(playerWithBall).getX() - opp.get(playerWithBall).getSpeed() / 2);
+                                        break;
+                                    case 1:
+                                        playerDistance = 10000;
+                                        temp = 0;
+                                        // find player above player with ball
+                                        for (int i = 0; i < opp.size(); i++) {
+                                            temp = opp.get(i).getY() - opp.get(playerWithBall).getY();
+                                            if (!opp.get(i).isTackled()) {
+                                                if (!opp.get(i).isInRuck()) {
+                                                    if (temp == Math.abs(temp) && temp < playerDistance) {
+                                                        playerDistance = temp;
+                                                        tempPlayer = i;
+
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        opp.get(playerWithBall).setHasBall(false);
+                                        opp.get(tempPlayer).setHasBall(true);
+                                        if (opp.get(tempPlayer).getX() > opp.get(playerWithBall).getX()) {
+                                            forwardPass = true;
+                                        }
+                                        playerWithBall = tempPlayer;
+                                        break;
+
+                                    case 2:
+                                        playerDistance = -10000;
+                                        temp = 0;
+                                        // find player below player with ball
+                                        for (int i = 0; i < opp.size(); i++) {
+                                            temp = opp.get(i).getY() - opp.get(playerWithBall).getY();
+                                            if (!opp.get(i).isTackled()) {
+                                                if (!opp.get(i).isInRuck()) {
+                                                    if (temp != Math.abs(temp) && temp > playerDistance) {
+                                                        playerDistance = temp;
+                                                        tempPlayer = i;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        opp.get(playerWithBall).setHasBall(false);
+                                        opp.get(tempPlayer).setHasBall(true);
+                                        if (opp.get(tempPlayer).getX() > opp.get(playerWithBall).getX()) {
+                                            forwardPass = true;
+                                        }
+                                        playerWithBall = tempPlayer;
+                                        break;
+                                }
+
+
+                                temp = 0;
+                                for (int i = 0; i < opp.size(); i++) {
+                                    if (opp.get(i).isInRuck()) {
+                                        opp.get(i).setInRuck(false);
+                                    }
+                                    if (userTeam.get(i).isTackled()) {
+                                        userTeam.get(i).setTackled(false);
+                                    }
+                                    if (opp.get(i).isHasBall()) {
+                                        temp++;
+                                    }
+                                    if (temp == 1) {
+                                        tackled = false;
+                                    }
+                                }
+                                inRuckCount = 0;
+                                forwardPass = false;
+                                oppRuck = 0;
+                            }
+                        }
+                    }
+                    else{
+                        opp.get(playerWithBall).setX(opp.get(playerWithBall).getX() - opp.get(playerWithBall).getSpeed()/2);
+                        for (int i = 0; i < opp.size(); i++) {
+                            tempList.add(opp.get(i).getX());
+                        }
+
+                        attackFormation(opp, 1);
+                        defensiveFormation(opp, userTeam, 0);
+
+                        for (int i = 0; i < opp.size(); i++) {
+                            if (opp.get(i).getX() == tempList.get(i)) {
+                                formationCount++;
+                            }
+                        }
+                        // check if in formation
+                        if (formationCount == 15) {
+                            inFormation = true;
+                        }
+                        formationCount = 0;
+                        tempList.clear();
+                    }
+                }
+            }
         }
 
 
         // draw players
-        for (int i = 0; i<userTeam.size(); i++){
+        for (int i = 0; i<opp.size(); i++){
             sr.setColor(Color.WHITE);
             userTeam.get(i).draw(sr);
 
