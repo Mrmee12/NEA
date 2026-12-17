@@ -881,7 +881,7 @@ public class GameScreen {
     }
 
     public ArrayList<Player> defensiveFormation(ArrayList <Player> attack,ArrayList <Player> defense, int side) {
-        int forwardX = -1, backwardsX = 100000;
+        int forwardX = -1, backwardsX = 100000, ballCarrier=0, withballID, closest = 0, temp = 10000;
 
         // find most far forward attacker
         for (int i = 0; i<attack.size(); i++){
@@ -894,26 +894,62 @@ public class GameScreen {
             }
         }
 
+        //find ball carrier
+        for (int i = 0; i < 15; i++) {
+            if (attack.get(i).isHasBall()) {
+                ballCarrier = i;
+                withballID = attack.get(i).getId();
+                break;
+            }
+        }
+
         //move them to where they need to be
         for (int i = 0; i<defense.size(); i++){
             if (side==0){
-                if (defense.get(i).getX() > backwardsX){
-                    defense.get(i).setX(defense.get(i).getX() - defense.get(i).getSpeed()/2);
+                if (defense.get(i).getX() > backwardsX) {
+                    defense.get(i).setX(defense.get(i).getX() - defense.get(i).getSpeed() / 2);
                 }
-                if (defense.get(i).getX() < backwardsX-20 ){
+                if (defense.get(i).getX() < backwardsX  ){
                     defense.get(i).setX(defense.get(i).getX() + defense.get(i).getSpeed()/2);
                 }
             }
             if (side==1){
-                if (defense.get(i).getX() < forwardX ){
+                if (defense.get(i).getX() < forwardX  ){
                     defense.get(i).setX(defense.get(i).getX() + defense.get(i).getSpeed()/2);
+
                 }
-                if (defense.get(i).getX() > forwardX-30 ){
+                if (defense.get(i).getX() > forwardX  ){
                     defense.get(i).setX(defense.get(i).getX() - defense.get(i).getSpeed()/2);
                 }
             }
         }
-
+        //find player closest to ball carrier
+        for (int j=0; j<15; j++){
+            if(Math.abs(attack.get(ballCarrier).getY()-defense.get(j).getY())<temp){
+                closest=j;
+                temp=Math.abs(attack.get(ballCarrier).getY()-defense.get(j).getY());
+            }
+        }
+        if (side==0){
+            if (defense.get(closest).getX() >= backwardsX){
+                if (defense.get(closest).getY()>attack.get(ballCarrier).getY()){
+                    defense.get(closest).setY(defense.get(closest).getY() - 1);
+                }
+                if (defense.get(closest).getY()<attack.get(ballCarrier).getY()){
+                    defense.get(closest).setY(defense.get(closest).getY() + 1);
+                }
+            }
+        }
+        if (side==1){
+            if (defense.get(closest).getX() >= forwardX){
+                if (defense.get(closest).getY()>attack.get(ballCarrier).getY()){
+                    defense.get(closest).setY(defense.get(closest).getY() - 1);
+                }
+                if (defense.get(closest).getY()<attack.get(ballCarrier).getY()){
+                    defense.get(closest).setY(defense.get(closest).getY() + 1);
+                }
+            }
+        }
         return defense;
     }
 }
