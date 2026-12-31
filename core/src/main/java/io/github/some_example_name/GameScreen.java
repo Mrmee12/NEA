@@ -16,7 +16,7 @@ public class GameScreen {
     private Teams teams = new Teams();
     private ShapeRenderer sr = new ShapeRenderer();
     private Random rand = new Random();
-    private boolean init = true, kickoff = true, go = true, inFormation = false, tackled = false, forwardPass = false;
+    private boolean init = true, kickoff = true, go = true, inFormation = false, tackled = false, forwardPass = false, ruckOccur = false;
     private int inRuckCount = 0, x = 500, y = 520, temp = 0, kickPlayer, whereKick, tempPlayer, noOneInRuck = 0, count = 0, teamwithball = -1, playerDistance, playerWithBall, formationCount, crashCount=0, pass, oppRuck = 0;
     private int maxCrash = Main.crashBalls;
     private BitmapFont font = new BitmapFont();
@@ -193,14 +193,21 @@ public class GameScreen {
                 }
 
                 if (!inFormation) {
-                    for (int i = 0; i < opp.size(); i++) {
-                        if (tackled(userTeam.get(playerWithBall), opp.get(i))) {
-                            opp.get(i).setTackled(true);
-                            tackled = true;
-                            crashCount++;
+                    if (!inFormation) {
+
+                        // Only allow tackles when there is no active ruck
+                        if (!ruckOccur) {
+                            for (int i = 0; i < opp.size(); i++) {
+                                if (tackled(userTeam.get(playerWithBall), opp.get(i))) {
+                                    opp.get(i).setTackled(true);
+                                    tackled = true;
+                                    crashCount++;
+                                }
+                            }
                         }
                     }
                     if (tackled) {
+                        ruckOccur = true;
                         for (int i = 0; i < userTeam.size(); i++) {
                             if (inRuckCount < 2) {
                                 if (ruck(userTeam.get(i), userTeam.get(playerWithBall))) {
@@ -244,10 +251,34 @@ public class GameScreen {
                                             if (opp.get(i).getX() <= userTeam.get(playerWithBall).getX() + 25 && opp.get(i).getX() + 20 >= userTeam.get(playerWithBall).getX() - 5) {
                                                 opp.get(i).setInRuck(true);
                                                 oppRuck++;
-                                                if (inRuckCount<2) {
-                                                    userTeam.get(playerWithBall).setHasBall(false);
+                                                if (inRuckCount < 2) {
+
+                                                    // Change possession to opposition
+                                                    for (int j = 0; j < userTeam.size(); j++) {
+                                                        userTeam.get(j).setHasBall(false);
+                                                        userTeam.get(j).setInRuck(false);
+                                                        userTeam.get(j).setTackled(false);
+
+                                                        opp.get(j).setHasBall(false);
+                                                        opp.get(j).setInRuck(false);
+                                                        opp.get(j).setTackled(false);
+                                                    }
+
                                                     opp.get(i).setHasBall(true);
+
+                                                    // Reset ruck variables
+                                                    inRuckCount = 0;
+                                                    oppRuck = 0;
+                                                    noOneInRuck = 0;
+                                                    crashCount = 0;
+                                                    tackled = false;
+                                                    inFormation = false;
+                                                    forwardPass = false;
+                                                    ruckOccur = false;
+
                                                     teamwithball = 1;
+                                                    playerWithBall = i;
+
                                                     break;
                                                 }
                                             }
@@ -373,6 +404,7 @@ public class GameScreen {
                                     }
                                 }
                                 inRuckCount = 0;
+                                ruckOccur = false;
                                 forwardPass = false;
                                 oppRuck = 0;
                             }
@@ -411,11 +443,15 @@ public class GameScreen {
                 }
 
                 if (!inFormation) {
-                    for (int i = 0; i < userTeam.size(); i++) {
-                        if (tackled(opp.get(playerWithBall), userTeam.get(i))) {
-                            userTeam.get(i).setTackled(true);
-                            tackled = true;
-                            crashCount++;
+
+                    // Only allow tackles when there is no active ruck
+                    if (!ruckOccur) {
+                        for (int i = 0; i < userTeam.size(); i++) {
+                            if (tackled(opp.get(playerWithBall), userTeam.get(i))) {
+                                userTeam.get(i).setTackled(true);
+                                tackled = true;
+                                crashCount++;
+                            }
                         }
                     }
                     if (tackled) {
@@ -460,14 +496,32 @@ public class GameScreen {
                                         }
                                         if ((userTeam.get(i).getY() <= opp.get(playerWithBall).getY() + 25 && userTeam.get(i).getY() + 20 >= opp.get(playerWithBall).getY() - 5)) {
                                             if (userTeam.get(i).getX() <= opp.get(playerWithBall).getX() + 25 && userTeam.get(i).getX() + 20 >= opp.get(playerWithBall).getX() - 5) {
-                                                userTeam.get(i).setInRuck(true);
-                                                oppRuck++;
-                                                if (inRuckCount<2) {
-                                                    opp.get(playerWithBall).setHasBall(false);
-                                                    userTeam.get(i).setHasBall(true);
-                                                    teamwithball = 0;
-                                                    break;
+                                                // Change possession to user team
+                                                for (int j = 0; j < userTeam.size(); j++) {
+                                                    userTeam.get(j).setHasBall(false);
+                                                    userTeam.get(j).setInRuck(false);
+                                                    userTeam.get(j).setTackled(false);
+
+                                                    opp.get(j).setHasBall(false);
+                                                    opp.get(j).setInRuck(false);
+                                                    opp.get(j).setTackled(false);
                                                 }
+
+                                                userTeam.get(i).setHasBall(true);
+
+                                                // Reset ruck variables
+                                                inRuckCount = 0;
+                                                oppRuck = 0;
+                                                noOneInRuck = 0;
+                                                crashCount = 0;
+                                                tackled = false;
+                                                inFormation = false;
+                                                forwardPass = false;
+                                                ruckOccur = false;
+                                                teamwithball = 0;
+                                                playerWithBall = i;
+
+                                                break;
                                             }
                                         }
                                     }
@@ -590,6 +644,7 @@ public class GameScreen {
                                     }
                                 }
                                 inRuckCount = 0;
+                                ruckOccur = false;
                                 forwardPass = false;
                                 oppRuck = 0;
                             }
@@ -811,7 +866,7 @@ public class GameScreen {
                 if (down.get(i).getX()+15 < down.get(i - 1).getX()){
                 }
                 else if (down.get(i).getX()+20 < down.get(i - 1).getX()){
-                    down.get(i).setX(up.get(i).getX()+down.get(i).getSpeed()/2);
+                    down.get(i).setX(down.get(i).getX()+down.get(i).getSpeed()/2);
                 }
                 else {
                     down.get(i).setX(down.get(i).getX()-down.get(i).getSpeed()/2);
@@ -940,14 +995,14 @@ public class GameScreen {
                 }
             }
         }
-        if (side==1){
-            if (defense.get(closest).getX() >= forwardX){
-                if (defense.get(closest).getY()>attack.get(ballCarrier).getY()){
-                    defense.get(closest).setY(defense.get(closest).getY() - 1);
-                }
-                if (defense.get(closest).getY()<attack.get(ballCarrier).getY()){
-                    defense.get(closest).setY(defense.get(closest).getY() + 1);
-                }
+        if (side == 1) {
+            // Move towards the ball carrier on the Y axis
+            if (defense.get(closest).getY() > attack.get(ballCarrier).getY()) {
+                defense.get(closest).setY(defense.get(closest).getY() - 1);
+            }
+
+            if (defense.get(closest).getY() < attack.get(ballCarrier).getY()) {
+                defense.get(closest).setY(defense.get(closest).getY() +1);
             }
         }
         return defense;
